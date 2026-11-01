@@ -52,6 +52,8 @@ from jobspy.google_careers import GoogleCareers
 from jobspy.oracle_cloud import OracleCloud
 from jobspy.direct_careers import DirectCareers
 from jobspy.yc_startup import YCStartup
+from jobspy.icims import ICIMS
+from jobspy.successfactors import SuccessFactors
 
 
 
@@ -119,6 +121,8 @@ def scrape_jobs(
         Site.ORACLE_CLOUD: OracleCloud,
         Site.DIRECT_CAREERS: DirectCareers,
         Site.YC_STARTUP: YCStartup,
+        Site.ICIMS: ICIMS,
+        Site.SUCCESSFACTORS: SuccessFactors,
     }
     set_logger_level(verbose)
     job_type = get_enum_from_value(job_type) if job_type else None

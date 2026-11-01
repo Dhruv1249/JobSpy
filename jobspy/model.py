@@ -321,6 +321,8 @@ class Site(Enum):
     ORACLE_CLOUD = "oracle_cloud"
     DIRECT_CAREERS = "direct_careers"
     YC_STARTUP = "yc_startup"
+    ICIMS = "icims"
+    SUCCESSFACTORS = "successfactors"
 
 
 
