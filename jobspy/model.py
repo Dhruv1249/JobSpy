@@ -323,6 +323,12 @@ class Site(Enum):
     YC_STARTUP = "yc_startup"
     ICIMS = "icims"
     SUCCESSFACTORS = "successfactors"
+    REMOTIVE = "remotive"
+    ARBEITNOW = "arbeitnow"
+    JOBICY = "jobicy"
+    WORKABLE = "workable"
+    RIPPLING = "rippling"
+    BREEZY = "breezy"
 
 
 

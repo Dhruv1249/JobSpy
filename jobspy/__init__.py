@@ -54,6 +54,12 @@ from jobspy.direct_careers import DirectCareers
 from jobspy.yc_startup import YCStartup
 from jobspy.icims import ICIMS
 from jobspy.successfactors import SuccessFactors
+from jobspy.remotive import Remotive
+from jobspy.arbeitnow import Arbeitnow
+from jobspy.jobicy import Jobicy
+from jobspy.workable import Workable
+from jobspy.rippling import Rippling
+from jobspy.breezy import Breezy
 
 
 
@@ -123,6 +129,12 @@ def scrape_jobs(
         Site.YC_STARTUP: YCStartup,
         Site.ICIMS: ICIMS,
         Site.SUCCESSFACTORS: SuccessFactors,
+        Site.REMOTIVE: Remotive,
+        Site.ARBEITNOW: Arbeitnow,
+        Site.JOBICY: Jobicy,
+        Site.WORKABLE: Workable,
+        Site.RIPPLING: Rippling,
+        Site.BREEZY: Breezy,
     }
     set_logger_level(verbose)
     job_type = get_enum_from_value(job_type) if job_type else None
