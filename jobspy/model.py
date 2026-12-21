@@ -329,6 +329,10 @@ class Site(Enum):
     WORKABLE = "workable"
     RIPPLING = "rippling"
     BREEZY = "breezy"
+    CUTSHORT = "cutshort"
+    INSTAHYRE = "instahyre"
+    INTERNSHALA = "internshala"
+    LANDING_JOBS = "landing_jobs"
 
 
 

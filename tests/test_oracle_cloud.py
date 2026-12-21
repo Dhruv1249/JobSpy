@@ -138,3 +138,36 @@ class TestOracleCloudScraper(unittest.TestCase):
         )
         response = self.scraper.scrape(scraper_input)
         self.assertEqual(len(response.jobs), 0)
+
+    def test_custom_regional_host_used_for_api_and_job_url(self):
+        """
+        Verify custom regional Oracle Cloud host (e.g. eeho.fa.us2.oraclecloud.com) is respected.
+        """
+        regional = OracleCloud(
+            tenant="oracle",
+            site_number="CX_1",
+            company_name="Oracle",
+            host="eeho.fa.us2.oraclecloud.com",
+        )
+        mock_session = Mock()
+        mock_resp = Mock(status_code=200)
+        mock_resp.json.return_value = {
+            "items": [
+                {
+                    "requisitionList": [
+                        {
+                            "Id": 987,
+                            "Title": "OCI Backend Engineer",
+                            "PrimaryLocation": "Bengaluru, India",
+                        }
+                    ]
+                }
+            ]
+        }
+        mock_session.get.return_value = mock_resp
+        regional.session = mock_session
+
+        response = regional.scrape(ScraperInput(site_type=[Site.ORACLE_CLOUD], search_term="Backend", results_wanted=5))
+        self.assertEqual(len(response.jobs), 1)
+        self.assertIn("https://eeho.fa.us2.oraclecloud.com/", mock_session.get.call_args.args[0])
+        self.assertIn("https://eeho.fa.us2.oraclecloud.com/", response.jobs[0].job_url)

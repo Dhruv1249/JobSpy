@@ -32,6 +32,7 @@ class OracleCloud(Scraper):
         tenant: str = "jpmc",
         site_number: str = "CX_1001",
         company_name: str = "JPMorgan Chase",
+        host: str | None = None,
     ):
         """
         Initialize Oracle Cloud HCM scraper with tenant configuration and HTTP session.
@@ -40,12 +41,13 @@ class OracleCloud(Scraper):
         self.tenant = tenant
         self.site_number = site_number
         self.company_name = company_name
+        self.host = (host or f"{tenant}.fa.oraclecloud.com").strip()
         self.session = create_session(
             proxies=self.proxies,
             ca_cert=ca_cert,
             is_tls=False,
-            has_retry=True,
-            delay=5,
+            has_retry=False,
+            delay=2,
             clear_cookies=True,
         )
         resolved_user_agent = user_agent or (
@@ -65,11 +67,11 @@ class OracleCloud(Scraper):
 
         finder_clause = f"findReqs;siteNumber={self.site_number},limit={results_limit},keyword={urllib.parse.quote(search_term)}"
         api_endpoint = (
-            f"https://{self.tenant}.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
+            f"https://{self.host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
             f"?onlyData=true&expand=requisitionList&finder={finder_clause}"
         )
 
-        timeout_duration = getattr(scraper_input, "request_timeout", 30)
+        timeout_duration = getattr(scraper_input, "request_timeout", 10)
         try:
             response = self.session.get(api_endpoint, timeout=timeout_duration)
             if response.status_code != 200:
@@ -104,7 +106,7 @@ class OracleCloud(Scraper):
                 if scraper_input.location.lower() not in country_code.lower():
                     continue
 
-            job_url = f"https://{self.tenant}.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/{self.site_number}/job/{requisition_id}"
+            job_url = f"https://{self.host}/hcmUI/CandidateExperience/en/sites/{self.site_number}/job/{requisition_id}"
             
             short_description = requisition.get("ShortDescriptionStr") or ""
             job_family = requisition.get("JobFamily") or ""

@@ -60,6 +60,10 @@ from jobspy.jobicy import Jobicy
 from jobspy.workable import Workable
 from jobspy.rippling import Rippling
 from jobspy.breezy import Breezy
+from jobspy.cutshort import Cutshort
+from jobspy.instahyre import Instahyre
+from jobspy.internshala import Internshala
+from jobspy.landingjobs import LandingJobs
 
 
 
@@ -135,6 +139,10 @@ def scrape_jobs(
         Site.WORKABLE: Workable,
         Site.RIPPLING: Rippling,
         Site.BREEZY: Breezy,
+        Site.CUTSHORT: Cutshort,
+        Site.INSTAHYRE: Instahyre,
+        Site.INTERNSHALA: Internshala,
+        Site.LANDING_JOBS: LandingJobs,
     }
     set_logger_level(verbose)
     job_type = get_enum_from_value(job_type) if job_type else None
