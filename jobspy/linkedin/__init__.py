@@ -11,8 +11,7 @@ import regex as re
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from jobspy.exception import LinkedInException
-from jobspy.linkedin.constant import headers
+from jobspy.linkedin.constant import currencies, headers, pay_intervals
 from jobspy.linkedin.util import (
     is_job_remote,
     job_type_code,
@@ -158,7 +157,7 @@ class LinkedIn(Scraper):
                         if not continue_search():
                             break
                     except Exception as e:
-                        raise LinkedInException(str(e))
+                        log.warning(f"skipping job {job_id}: {e}")
 
             if new_jobs_this_page == 0:
                 consecutive_duplicate_pages += 1
@@ -183,15 +182,17 @@ class LinkedIn(Scraper):
         if salary_tag:
             salary_text = salary_tag.get_text(separator=" ").strip()
             salary_values = [currency_parser(value) for value in salary_text.split("-")]
-            salary_min = salary_values[0]
-            salary_max = salary_values[1]
-            currency = salary_text[0] if salary_text[0] != "$" else "USD"
-
-            compensation = Compensation(
-                min_amount=int(salary_min),
-                max_amount=int(salary_max),
-                currency=currency,
-            )
+            if (
+                len(salary_values) >= 2
+                and salary_values[0] is not None
+                and salary_values[1] is not None
+            ):
+                currency = salary_text[0] if salary_text and salary_text[0] != "$" else "USD"
+                compensation = Compensation(
+                    min_amount=float(salary_values[0]),
+                    max_amount=float(salary_values[1]),
+                    currency=currencies.get(currency, currency),
+                )
 
         title_tag = job_card.find("span", class_="sr-only")
         title = title_tag.get_text(strip=True) if title_tag else "N/A"
@@ -239,9 +240,9 @@ class LinkedIn(Scraper):
             is_remote=is_remote,
             date_posted=date_posted,
             job_url=f"{self.base_url}/jobs/view/{job_id}",
-            compensation=compensation,
+            compensation=job_details.get("compensation") or compensation,
             job_type=job_details.get("job_type"),
-            job_level=(job_details.get("job_level") or "").lower(),
+            job_level=job_details.get("job_level"),
             company_industry=job_details.get("company_industry"),
             description=job_details.get("description"),
             job_url_direct=job_details.get("job_url_direct"),
@@ -315,8 +316,11 @@ class LinkedIn(Scraper):
             if (logo_image := soup.find("img", {"class": "artdeco-entity-image"}))
             else None
         )
+        salary_tag = soup.find("div", class_="compensation__salary")
+        compensation = self._parse_salary(salary_tag.get_text()) if salary_tag else None
         return {
             "description": description,
+            "compensation": compensation,
             "job_level": parse_job_level(soup),
             "company_industry": parse_company_industry(soup),
             "job_type": parse_job_type(soup),
@@ -324,6 +328,25 @@ class LinkedIn(Scraper):
             "company_logo": company_logo,
             "job_function": job_function,
         }
+
+    @staticmethod
+    def _parse_salary(text: str) -> Compensation | None:
+        """
+        Parses structured salary range text from a LinkedIn job detail page.
+        """
+        match = re.fullmatch(
+            r"([^\d\s]+) ?([\d,]+\.\d\d)(/\w+) - [^\d\s]+ ?([\d,]+\.\d\d)/\w+",
+            " ".join(text.split()),
+        )
+        if not match:
+            return None
+        currency, low, interval, high = match.groups()
+        return Compensation(
+            interval=pay_intervals.get(interval),
+            min_amount=float(low.replace(",", "")),
+            max_amount=float(high.replace(",", "")),
+            currency=currencies.get(currency, currency),
+        )
 
     def _get_location(self, metadata_card: Optional[Tag]) -> Location:
         """
@@ -347,7 +370,6 @@ class LinkedIn(Scraper):
                 )
             elif len(parts) == 3:
                 city, state, country = parts
-                country = Country.from_string(country)
                 location = Location(city=city, state=state, country=country)
         return location
 
