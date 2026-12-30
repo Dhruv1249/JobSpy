@@ -53,21 +53,45 @@ class RotatingProxySession:
 
 
 class RequestsRotating(RotatingProxySession, requests.Session):
-    def __init__(self, proxies=None, has_retry=False, delay=1, clear_cookies=False):
+    def __init__(
+        self,
+        proxies=None,
+        has_retry=False,
+        delay=1,
+        clear_cookies=False,
+        retry_total=3,
+        respect_retry_after_header=True,
+        backoff_max=120.0,
+    ):
         RotatingProxySession.__init__(self, proxies=proxies)
         requests.Session.__init__(self)
         self.clear_cookies = clear_cookies
         self.allow_redirects = True
-        self.setup_session(has_retry, delay)
+        self.setup_session(
+            has_retry,
+            delay,
+            retry_total=retry_total,
+            respect_retry_after_header=respect_retry_after_header,
+            backoff_max=backoff_max,
+        )
 
-    def setup_session(self, has_retry, delay):
+    def setup_session(
+        self,
+        has_retry,
+        delay,
+        retry_total=3,
+        respect_retry_after_header=True,
+        backoff_max=120.0,
+    ):
         if has_retry:
             retries = Retry(
-                total=3,
-                connect=3,
-                status=3,
+                total=retry_total,
+                connect=retry_total,
+                status=retry_total,
                 status_forcelist=[500, 502, 503, 504, 429],
                 backoff_factor=delay,
+                backoff_max=backoff_max,
+                respect_retry_after_header=respect_retry_after_header,
             )
             adapter = HTTPAdapter(max_retries=retries)
             self.mount("http://", adapter)
@@ -109,8 +133,11 @@ def create_session(
     ca_cert: str | None = None,
     is_tls: bool = True,
     has_retry: bool = False,
-    delay: int = 1,
+    delay: float = 1,
     clear_cookies: bool = False,
+    retry_total: int = 3,
+    respect_retry_after_header: bool = True,
+    backoff_max: float = 120.0,
 ) -> requests.Session:
     """
     Creates a requests session with optional tls, proxy, and retry settings.
@@ -124,6 +151,9 @@ def create_session(
             has_retry=has_retry,
             delay=delay,
             clear_cookies=clear_cookies,
+            retry_total=retry_total,
+            respect_retry_after_header=respect_retry_after_header,
+            backoff_max=backoff_max,
         )
 
     if ca_cert:
